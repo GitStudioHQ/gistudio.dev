@@ -134,7 +134,7 @@ export function validate(raw: Record<string, unknown> | null): Report | null {
     return null;
   }
   const platform = str(raw.platform, 16);
-  return {
+  const report: Report = {
     event,
     installId,
     extVersion: str(raw.extVersion, 32),
@@ -156,6 +156,17 @@ export function validate(raw: Record<string, unknown> | null): Report | null {
     code: match(str(raw.code, 41), /^[A-Z][A-Z0-9_]{1,40}$/),
     syscall: match(str(raw.syscall, 21), /^[a-z][a-z_]{0,20}$/),
   };
+  return worthFiling(report) ? report : null;
+}
+
+/**
+ * A git failure with nothing git said is an issue nobody can act on, and a
+ * 0.0.0 build is a test run. Current clients send neither; older ones stay
+ * installed.
+ */
+function worthFiling(r: Report): boolean {
+  if (r.extVersion?.startsWith("0.0.0")) return false;
+  return r.event !== "git-error" || Boolean(r.stderr?.trim() || r.message?.trim() || r.code);
 }
 
 /**

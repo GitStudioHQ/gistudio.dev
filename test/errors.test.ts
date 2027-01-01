@@ -380,3 +380,12 @@ test("a repeat failure bumps the existing issue (fresh GET then PATCH)", async (
     restore();
   }
 });
+
+test("a git failure with nothing in it, and a test build's report, are not filed", () => {
+  const base = { event: "git-error", installId: "0123456789abcdef", extVersion: "2.6.0", op: "Clone" };
+  assert.equal(validate(base), null);
+  assert.equal(validate({ ...base, stderr: "Cloning into 'x'...\n" }), null, "nothing left once it is cut down");
+  assert.ok(validate({ ...base, stderr: "fatal: unable to write new index file" }));
+  assert.ok(validate({ ...base, event: "error", name: "TypeError" }), "another event may have only a name");
+  assert.equal(validate({ ...base, stderr: "fatal: x", extVersion: "0.0.0-quit-test" }), null);
+});
